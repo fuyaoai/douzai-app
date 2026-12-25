@@ -86,6 +86,7 @@ jobs:
           cd ../..
           python3 scripts/patch-android-signing.py
           python3 scripts/patch-rnsvg-cmake.py
+          python3 scripts/patch-android-manifest.py
           grep -A 8 "signingConfigs" apps/mobile/android/app/build.gradle | head -20
 
       - name: 缓存 Gradle 与 Maven 加速后续打包
@@ -99,13 +100,13 @@ jobs:
           restore-keys: |
             douzai-gradle-v1-
 
-      - name: 编译正式签名 APK（arm64 + armeabi-v7a 分包减小体积）
+      - name: 编译正式签名 APK（全架构通用）
         run: |
           cd apps/mobile/android
           ./gradlew :app:assembleRelease --no-daemon
           find . -name "*.apk"
 
-      - name: 打包通用全架构 APK 优先（兼容所有手机）
+      - name: 整理全架构通用 APK
         run: |
           mkdir -p out
           # 优先选 universal（未过滤 ABI 的 main 或 universal APK）
