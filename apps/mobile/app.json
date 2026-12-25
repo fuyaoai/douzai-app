@@ -21,8 +21,7 @@
       ]
     },
     "plugins": [
-      "expo-file-system",
-      "./plugins/withInstallerSupport.js"
+      "expo-file-system"
     ],
     "web": {
       "bundler": "metro",
