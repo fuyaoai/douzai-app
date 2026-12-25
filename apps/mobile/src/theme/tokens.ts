@@ -1,0 +1,31 @@
+export const T = {
+  bg: '#F5F4F0',
+  card: '#FFFFFF',
+  fill: '#EFEEE9',
+  fill2: '#F8F7F4',
+  ink: '#1F2420',
+  inkSoft: '#3C433D',
+  sub: '#686E68',
+  muted: '#93988F',
+  hairline: 'rgba(31,36,32,0.06)',
+  brand: '#3D9B6A',
+  brandSoft: '#E7F4EC',
+  brandDeep: '#26754B',
+  amber: '#D28B32',
+  amberSoft: '#FBF2E1',
+  over: '#D96B43',
+  overSoft: '#FCECE5',
+  P: '#DF7752', PSoft: '#FBF0EB',
+  C: '#D9AE3F', CSoft: '#FBF6E4',
+  F: '#6B97D6', FSoft: '#EDF3FB',
+  Fib: '#55A87B', FibSoft: '#EBF6EF',
+  rHero: 28, rCard: 24, rTile: 22, rSheet: 32, rPill: 999,
+} as const;
+
+export const cardShadow = {
+  shadowColor: '#1F2420',
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.05,
+  shadowRadius: 12,
+  elevation: 2,
+} as const;

@@ -1,0 +1,22 @@
+{
+  "name": "douzai-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/core",
+    "apps/mobile"
+  ],
+  "scripts": {
+    "test:core": "npm run test -w @douzai/core",
+    "typecheck": "npm run typecheck -w @douzai/core && npm run typecheck -w @douzai/mobile",
+    "start:web": "npm run web -w @douzai/mobile"
+  },
+  "devDependencies": {
+    "vite": "^8.4.6"
+  },
+  "main": "apps/mobile/index.js",
+  "dependencies": {
+    "expo-image-picker": "^58.0.10",
+    "react-native-svg": "^15.16.2"
+  }
+}

@@ -1,0 +1,104 @@
+import { IngredientLine, MealEntry, MealType, MemberAllocation, MacroSet, FoodItem, DailyIntake } from './types';
+import { scaleMacro, addMacros } from './nutrition';
+
+/**
+ * 计算某一餐对「某个指定成员」贡献的营养摄入。
+ * - solo：lines 直接就是该成员吃下的总量
+ * - ratio：lines 是整桌总克重；优先使用 allocations 里显式指定的 memberGrams（克重守恒优先），
+ *          否则按 member.ratio 分配总克重。
+ * - byPersonItems / 自定义 customLines：若 allocation.customLines 存在，按 customLines 计算该成员专属食物；
+ *          若同时也有 ratio 基础份额则相加（一般二者只取其一）。
+ */
+export function computeMealForMember(
+  meal: MealEntry,
+  memberId: string,
+  foodLookup: (id: string) => FoodItem | undefined
+): MacroSet {
+  const alloc = meal.allocations.find((a) => a.memberId === memberId);
+  if (!alloc) return addMacros([]);
+
+  let totalWeightFactor = 1;
+  if (meal.shareMode === 'ratio') {
+    const explicit = alloc.memberGrams;
+    if (explicit !== undefined) {
+      // 显式指定某成员吃了多少克（针对主份量加权）
+      const totalRefGrams = meal.lines.reduce((s, l) => s + l.grams, 0) || 1;
+      totalWeightFactor = explicit / totalRefGrams;
+    } else {
+      totalWeightFactor = alloc.ratio ?? 0;
+    }
+  }
+
+  const baseParts = meal.lines
+    .map((l) => {
+      const f = foodLookup(l.foodId);
+      if (!f) return null; // 未匹配到库的食物不静默算 0 假装已计入？在入库前由上层校验拦截；这里跳过无映射行
+      return scaleMacro(f.per100g, l.grams * totalWeightFactor);
+    })
+    .filter((x): x is MacroSet => x !== null);
+
+  const customParts = (alloc.customLines ?? [])
+    .map((l) => {
+      const f = foodLookup(l.foodId);
+      return f ? scaleMacro(f.per100g, l.grams) : null;
+    })
+    .filter((x): x is MacroSet => x !== null);
+
+  return addMacros([...baseParts, ...customParts]);
+}
+
+/**
+ * 校验餐食分配是否守恒、合法（录入确认时必调）
+ * 返回错误信息字符串列表，空数组代表合法。
+ */
+export function validateMealAllocation(meal: Pick<MealEntry, 'shareMode' | 'allocations' | 'lines'>, memberIds: string[]): string[] {
+  const errs: string[] = [];
+  const ids = meal.allocations.map((a) => a.memberId);
+  if (new Set(ids).size !== ids.length) errs.push('同一成员在同一餐分配中出现重复');
+  for (const id of ids) if (!memberIds.includes(id)) errs.push(`未知成员 ${id}`);
+  if (meal.allocations.length === 0) errs.push('至少需要指定一位进食成员');
+
+  if (meal.shareMode === 'ratio' && meal.lines.length > 0) {
+    const ratios = meal.allocations.map((a) => a.ratio);
+    const allHaveRatio = ratios.every((r) => typeof r === 'number');
+    if (allHaveRatio) {
+      const sum = (ratios as number[]).reduce((s, r) => s + r, 0);
+      if (Math.abs(sum - 1) > 0.001) errs.push(`共同进餐占比之和必须等于 100%（当前 ${(sum * 100).toFixed(1)}%）`);
+    } else {
+      const sumW = meal.allocations.reduce((s, a) => s + (a.memberGrams ?? 0), 0);
+      const totalG = meal.lines.reduce((s, l) => s + l.grams, 0);
+      if (totalG > 0 && Math.abs(sumW - totalG) > Math.max(1, totalG * 0.02)) {
+        errs.push(`按克重分配总和（${sumW}g）需接近总份量（${totalG}g）`);
+      }
+    }
+  }
+  return errs;
+}
+
+export function computeDailyIntake(
+  memberId: string,
+  date: string,
+  meals: MealEntry[],
+  foodLookup: (id: string) => FoodItem | undefined
+): DailyIntake {
+  const todayMeals = meals.filter((m) => m.date === date);
+  const byMeal: Record<MealType, MacroSet> = {
+    breakfast: addMacros([]),
+    lunch: addMacros([]),
+    dinner: addMacros([]),
+    snack: addMacros([]),
+  };
+  let entryCount = 0;
+  for (const m of todayMeals) {
+    if (!m.allocations.some((a) => a.memberId === memberId)) continue;
+    byMeal[m.mealType] = addMacros([byMeal[m.mealType], computeMealForMember(m, memberId, foodLookup)]);
+    entryCount++;
+  }
+  return {
+    memberId,
+    date,
+    totals: addMacros(Object.values(byMeal)),
+    byMeal,
+    entryCount,
+  };
+}
