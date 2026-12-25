@@ -102,6 +102,9 @@ export interface LlmSettings {
   apiKey: string;    // 仅本地安全存储，日志永不打印
   model: string;     // 文本模型名
   visionModel: string; // 视觉模型名（拍照识物/营养表用）
+  asrBaseUrl?: string;  // 可选：语音转文字接口 Base URL（默认复用 baseUrl）
+  asrApiKey?: string;   // 可选：语音转文字接口 Key（默认复用 apiKey）
+  asrModel?: string;    // 可选：语音识别模型名，如 whisper-1 / paraformer-v2
 }
 
 export interface LlmMessage {
