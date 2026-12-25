@@ -25,7 +25,8 @@ export function computeMealForMember(
       const totalRefGrams = meal.lines.reduce((s, l) => s + l.grams, 0) || 1;
       totalWeightFactor = explicit / totalRefGrams;
     } else {
-      totalWeightFactor = alloc.ratio ?? 0;
+      const r = alloc.ratio ?? 0;
+      totalWeightFactor = Number.isFinite(r) && r > 0 ? r : 0;
     }
   }
 
@@ -36,6 +37,8 @@ export function computeMealForMember(
       return scaleMacro(f.per100g, l.grams * totalWeightFactor);
     })
     .filter((x): x is MacroSet => x !== null);
+
+  if (totalWeightFactor < 0 || !Number.isFinite(totalWeightFactor)) totalWeightFactor = 0;
 
   const customParts = (alloc.customLines ?? [])
     .map((l) => {
@@ -58,17 +61,31 @@ export function validateMealAllocation(meal: Pick<MealEntry, 'shareMode' | 'allo
   for (const id of ids) if (!memberIds.includes(id)) errs.push(`未知成员 ${id}`);
   if (meal.allocations.length === 0) errs.push('至少需要指定一位进食成员');
 
-  if (meal.shareMode === 'ratio' && meal.lines.length > 0) {
+  for (const a of meal.allocations) {
+    if (a.ratio !== undefined && (typeof a.ratio !== 'number' || !Number.isFinite(a.ratio) || a.ratio < 0 || a.ratio > 1)) {
+      errs.push(`成员 ${a.memberId} 的占比必须在 0%–100% 之间（当前 ${a.ratio}）`);
+    }
+    if (a.memberGrams !== undefined && (typeof a.memberGrams !== 'number' || !Number.isFinite(a.memberGrams) || a.memberGrams < 0)) {
+      errs.push(`成员 ${a.memberId} 的分配克重不能为负数`);
+    }
+  }
+  const hasAnyGrams = meal.allocations.some((a) => a.memberGrams !== undefined);
+  if (meal.shareMode === 'ratio' && (meal.lines.length > 0 || hasAnyGrams)) {
     const ratios = meal.allocations.map((a) => a.ratio);
-    const allHaveRatio = ratios.every((r) => typeof r === 'number');
-    if (allHaveRatio) {
+    const allHaveRatio = ratios.every((r) => typeof r === 'number' && Number.isFinite(r));
+    const anyHasGrams = meal.allocations.some((a) => a.memberGrams !== undefined);
+    if (allHaveRatio && !anyHasGrams) {
       const sum = (ratios as number[]).reduce((s, r) => s + r, 0);
       if (Math.abs(sum - 1) > 0.001) errs.push(`共同进餐占比之和必须等于 100%（当前 ${(sum * 100).toFixed(1)}%）`);
-    } else {
-      const sumW = meal.allocations.reduce((s, a) => s + (a.memberGrams ?? 0), 0);
+    } else if (meal.lines.length > 0) {
+      // 存在 memberGrams 时统一折算成实际克重核对守恒：memberGrams 优先，未填的用 ratio 折算
       const totalG = meal.lines.reduce((s, l) => s + l.grams, 0);
-      if (totalG > 0 && Math.abs(sumW - totalG) > Math.max(1, totalG * 0.02)) {
-        errs.push(`按克重分配总和（${sumW}g）需接近总份量（${totalG}g）`);
+      const effectiveSumW = meal.allocations.reduce((s, a) => {
+        const w = a.memberGrams !== undefined ? a.memberGrams : (a.ratio ?? 0) * totalG;
+        return s + (Number.isFinite(w) && w >= 0 ? w : 0);
+      }, 0);
+      if (totalG > 0 && Math.abs(effectiveSumW - totalG) > Math.max(1, totalG * 0.02)) {
+        errs.push(`按克重/比例折算后的总份量（${Math.round(effectiveSumW)}g）需接近录入总份量（${totalG}g）`);
       }
     }
   }
