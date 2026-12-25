@@ -103,7 +103,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (Array.isArray(s.weights)) setWeights(s.weights);
           if (s.llmSettings) setLlmSettings({ ...DEFAULT_LLM_SETTINGS, ...s.llmSettings });
           if (s.dinnerRatio) setDinnerRatio(s.dinnerRatio);
-          if (s.mascotKind) setMascotKind(s.mascotKind as MascotKind);
+          if (s.mascotKind) setMascotKindState(s.mascotKind as MascotKind);
           if (s.activeMemberId) setActiveMemberIdState(s.activeMemberId);
         }
       } catch (e) {
