@@ -2,31 +2,19 @@
   "expo": {
     "name": "豆仔",
     "slug": "douzai",
-    "version": "0.1.1",
+    "version": "0.1.2",
     "scheme": "douzai",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "backgroundColor": "#F5F4F0",
     "newArchEnabled": true,
-    "ios": {
-      "supportsTablet": false,
-      "bundleIdentifier": "com.douzai.app"
-    },
+    "ios": { "supportsTablet": false, "bundleIdentifier": "com.douzai.app" },
     "android": {
       "package": "com.douzai.app",
-      "versionCode": 2,
-      "permissions": [
-        "REQUEST_INSTALL_PACKAGES",
-        "INTERNET"
-      ]
+      "versionCode": 3,
+      "permissions": ["REQUEST_INSTALL_PACKAGES", "INTERNET"]
     },
-    "plugins": [
-      "expo-file-system",
-      "./plugins/withInstallerSupport.js"
-    ],
-    "web": {
-      "bundler": "metro",
-      "bundlerVersion": "0.83.0"
-    }
+    "plugins": ["expo-file-system", "./plugins/withInstallerSupport.js"],
+    "web": { "bundler": "metro", "bundlerVersion": "0.83.0" }
   }
 }
