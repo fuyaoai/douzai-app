@@ -166,7 +166,11 @@ const s = StyleSheet.create({
 });
 
 // 确认/修改餐食底部弹层：三条录入路径（手动选食物、语音、拍照）统一在此确认克重与分账
-export function MealConfirmModal() {
+export interface MealConfirmModalProps {
+  unmatchedNames?: string[]; // 语音/拍照等路径未匹配到食物库的食材名，仅展示提醒
+}
+
+export function MealConfirmModal({ unmatchedNames }: MealConfirmModalProps = {}) {
   const { modal, closeModal, draft, setDraft, profiles, allFoods, saveDraftMeal, dinnerRatio, editingEntry, commitEntryWithLines } = useApp();
   const [shareMode, setShareMode] = React.useState<'solo' | 'ratio'>('solo');
   const [selectedIds, setSelectedIds] = React.useState<string[]>([profiles[0].id]);
@@ -246,6 +250,11 @@ export function MealConfirmModal() {
           </View>
 
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+            {unmatchedNames && unmatchedNames.length ? (
+              <Text accessibilityLabel="确认页未匹配食物提示" style={{ fontSize: 12, color: T.amber, lineHeight: 18, backgroundColor: '#fff', borderRadius: T.rCard, padding: 12, marginBottom: 8 }}>
+                以下食物暂未自动入库：{unmatchedNames.join('、')}，可先手动调整或稍后在手动选食物里补充
+              </Text>
+            ) : null}
             {draft.lines.map((line, idx) => {
               const f = lookup(line.foodId);
               const kcal = f ? Math.round(f.per100g.kcal * line.grams / 100) : 0;
