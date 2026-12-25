@@ -65,8 +65,11 @@ export const SEED_FOODS: FoodItem[] = [
   { id: 'lettuce', name: '生菜', category: '蔬菜', defaultUnitType: 'weight', defaultGrams: 100, units: [{ label: '5-6 片叶', grams: 80 }, { label: '1 大把', grams: 150 }], per100g: { kcal: 15, protein: 1.4, fat: 0.2, carb: 2.9, fiber: 1.3 } },
   { id: 'carrot', name: '胡萝卜', category: '蔬菜', defaultUnitType: 'piece', defaultGrams: 80, units: [{ label: '1 根中等', grams: 100 }], per100g: { kcal: 41, protein: 0.9, fat: 0.2, carb: 9.6, fiber: 2.8 } },
   { id: 'pumpkin', name: '南瓜（蒸）', category: '主食', defaultUnitType: 'piece', defaultGrams: 150, units: [{ label: '2 块', grams: 100 }, { label: '一小盘', grams: 200 }], per100g: { kcal: 22, protein: 0.7, fat: 0.1, carb: 5, fiber: 0.8 } },
-  { id: 'peanut_butter', name: '花生酱', category: '油脂坚果', defaultUnitType: 'weight', defaultGrams: 15, units: [{ label: '1 抹勺（15g）', grams: 15 }], per100g: { kcal: 588, protein: 25, fat: 50, carb: 20, fiber: 6 } }
-
+  { id: 'peanut_butter', name: '花生酱', category: '油脂坚果', defaultUnitType: 'weight', defaultGrams: 15, units: [{ label: '1 抹勺（15g）', grams: 15 }], per100g: { kcal: 588, protein: 25, fat: 50, carb: 20, fiber: 6 } },
+  { id: 'bell_pepper', name: '彩椒', category: '蔬菜', defaultUnitType: 'piece', defaultGrams: 100, units: [{ label: '半个', grams: 60 }, { label: '1 个', grams: 120 }], per100g: { kcal: 31, protein: 1, fat: 0.3, carb: 6, fiber: 2.1 } },
+  { id: 'lemon', name: '柠檬片/柠檬汁', category: '水果', defaultUnitType: 'weight', defaultGrams: 10, units: [{ label: '1-2 片', grams: 10 }, { label: '半个挤汁', grams: 25 }], per100g: { kcal: 29, protein: 1.1, fat: 0.3, carb: 9.3, fiber: 2.8 } },
+  { id: 'mushroom', name: '口蘑（鲜）', category: '蔬菜', defaultUnitType: 'weight', defaultGrams: 100, units: [{ label: '6-8 朵', grams: 100 }], per100g: { kcal: 22, protein: 3.1, fat: 0.3, carb: 3.3, fiber: 1 } },
+  { id: 'onion', name: '洋葱', category: '蔬菜', defaultUnitType: 'weight', defaultGrams: 50, units: [{ label: '少许配料', grams: 30 }, { label: '半个', grams: 80 }], per100g: { kcal: 40, protein: 1.1, fat: 0.1, carb: 9.3, fiber: 1.7 } },
 ];
 
 export const DEFAULT_LLM_SETTINGS: LlmSettings = {

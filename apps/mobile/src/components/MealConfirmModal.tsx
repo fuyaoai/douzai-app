@@ -206,13 +206,13 @@ export function MealConfirmModal({ unmatchedNames }: MealConfirmModalProps = {})
   if (modal !== 'confirmDraft' || !draft) return null;
 
   const lookup = (id: string) => allFoods.find((f) => f.id === id);
+  const perOfLine = (l: any) => lookup(l.foodId)?.per100g || l.tempPer100g || { kcal: 130, protein: 8, fat: 6, carb: 12, fiber: 1.5 };
   const totalRef = (mFactor: number, memberId?: string) => {
     let kcal = 0, protein = 0, fat = 0, carb = 0, fiber = 0;
     draft.lines.forEach((l) => {
-      const f = lookup(l.foodId);
-      if (!f) return;
+      const p = perOfLine(l);
       const k = (l.grams * mFactor) / 100;
-      kcal += f.per100g.kcal * k; protein += f.per100g.protein * k; fat += f.per100g.fat * k; carb += f.per100g.carb * k; fiber += f.per100g.fiber * k;
+      kcal += p.kcal * k; protein += p.protein * k; fat += p.fat * k; carb += p.carb * k; fiber += p.fiber * k;
     });
     return { kcal: Math.round(kcal), protein: Math.round(protein * 10) / 10, fat: Math.round(fat * 10) / 10, carb: Math.round(carb * 10) / 10, fiber: Math.round(fiber * 10) / 10 };
   };
@@ -257,21 +257,32 @@ export function MealConfirmModal({ unmatchedNames }: MealConfirmModalProps = {})
             ) : null}
             {draft.lines.map((line, idx) => {
               const f = lookup(line.foodId);
-              const kcal = f ? Math.round(f.per100g.kcal * line.grams / 100) : 0;
+              const per = perOfLine(line);
+              const kcal = Math.round(per.kcal * line.grams / 100);
               return (
                 <View key={line.foodId + idx} style={{ backgroundColor: '#fff', borderRadius: T.rCard, padding: 14, marginBottom: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 14.5, fontWeight: '700', color: T.ink }}>{f ? f.name : (line.customName || '未知食物')}</Text>
-                      <Text style={{ fontSize: 12, color: T.sub, marginTop: 3 }}>{line.note || f?.category || ''}</Text>
+                      <Text style={{ fontSize: 14.5, fontWeight: '700', color: T.ink }}>{f ? f.name : (line.customName || '临时食材')}</Text>
+                      <Text style={{ fontSize: 12, color: f ? T.sub : T.amber, marginTop: 3 }}>{f ? (line.note || f.category || '') : `未在食物库找到 · 暂按 ${Math.round(per.kcal)} 千卡/100g 估，可点下方改`}</Text>
                     </View>
                     <Text style={{ fontSize: 20, fontWeight: '800', color: T.ink }}>{kcal}<Text style={{ fontSize: 11, color: T.muted, fontWeight: '500' }}> 千卡</Text></Text>
+                    {draft.lines.length > 1 && (
+                      <TouchableOpacity accessibilityLabel={`移除该项-${line.foodId}-${idx}`} onPress={() => setDraft({ ...draft, lines: draft.lines.filter((_, i) => i !== idx) })} style={{ marginLeft: 10, width: 28, height: 28, borderRadius: 14, backgroundColor: T.fill, alignItems: 'center', justifyContent: 'center' }}>
+                        <Text style={{ fontSize: 14, color: T.sub, fontWeight: '700' }}>×</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 }}>
                     <TouchableOpacity accessibilityLabel={`减克-${line.foodId}-${idx}`} onPress={() => setDraft({ ...draft, lines: draft.lines.map((l, i) => i === idx ? { ...l, grams: Math.max(5, l.grams - 10) } : l) })} style={s.stepBtn}><Text style={s.stepTxt}>−</Text></TouchableOpacity>
                     <View style={{ backgroundColor: T.fill2, borderRadius: T.rPill, paddingHorizontal: 12, paddingVertical: 7 }}><Text style={{ fontWeight: '700', color: T.ink }}>{line.grams} g</Text></View>
                     <TouchableOpacity accessibilityLabel={`加克-${line.foodId}-${idx}`} onPress={() => setDraft({ ...draft, lines: draft.lines.map((l, i) => i === idx ? { ...l, grams: l.grams + 10 } : l) })} style={s.stepBtn}><Text style={s.stepTxt}>+</Text></TouchableOpacity>
-                    {f?.units.map((u) => (
+                    {!f && [50, 130, 200, 300].map((kc) => (
+                        <TouchableOpacity key={kc} accessibilityLabel={`改热量-${line.foodId}-${kc}`} onPress={() => setDraft({ ...draft, lines: draft.lines.map((l, i) => i === idx ? { ...l, tempPer100g: { ...per, kcal: kc } } : l) })} style={{ backgroundColor: Math.round(per.kcal) === kc ? T.ink : T.amberSoft, borderRadius: T.rPill, paddingHorizontal: 8, paddingVertical: 7 }}>
+                          <Text style={{ fontSize: 11, color: Math.round(per.kcal) === kc ? '#fff' : T.amber, fontWeight: '700' }}>{kc}卡/百克</Text>
+                        </TouchableOpacity>
+                      ))}
+                      {f?.units.map((u) => (
                       <TouchableOpacity key={u.label} onPress={() => setDraft({ ...draft, lines: draft.lines.map((l, i) => i === idx ? { ...l, grams: u.grams } : l) })} style={{ backgroundColor: line.grams === u.grams ? T.ink : T.fill, borderRadius: T.rPill, paddingHorizontal: 10, paddingVertical: 7 }}>
                         <Text style={{ fontSize: 11.5, color: line.grams === u.grams ? '#fff' : T.inkSoft, fontWeight: '600' }}>{u.label}</Text>
                       </TouchableOpacity>

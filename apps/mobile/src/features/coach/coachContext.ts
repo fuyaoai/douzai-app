@@ -114,9 +114,9 @@ export function buildCoachSystemPrompt(input: CoachContextInput): string {
         `【成员 ${idx + 1}：${p.name}（id=${p.id}，${p.sex === 'male' ? '男' : '女'}，${p.age} 岁）】`,
         `身体数据：身高 ${num(p.heightCm, 0)}cm，体重 ${num(p.weightKg)}kg，目标体重 ${num(p.targetWeightKg)}kg，活动系数 ${num(p.activityFactor, 3)}，每周目标变化 ${num(p.weeklyGoalKg)}kg。`,
         `代谢与预算：BMR ${num(targets.bmr, 0)} 千卡，TDEE ${num(targets.tdee, 0)} 千卡，计划缺口 ${num(targets.deficitTarget, 0)} 千卡，每日热量预算 ${num(targets.dailyBudget, 0)} 千卡；蛋白上限提醒线 ${num(targets.proteinUpperWarn, 0)}g。`,
-        `目标宏量：热量 ${num(t.kcal, 0)} 千卡、蛋白 ${num(t.protein)}g、脂肪 ${num(t.fat)}g、碳水 ${num(t.carb)}g、纤维 ${num(t.fiber)}g。`,
+        `目标宏量：热量 ${num(t.kcal, 0)} 千卡、蛋白 ${num(t.protein, 0)}g、脂肪 ${num(t.fat, 0)}g、碳水 ${num(t.carb, 0)}g、纤维 ${num(t.fiber, 0)}g。`,
         `今日已吃：共 ${num(n.kcal)} 千卡，蛋白 ${num(n.protein)}g、脂肪 ${num(n.fat)}g、碳水 ${num(n.carb)}g、纤维 ${num(n.fiber)}g（今日 ${intake.entryCount} 条饮食记录）。`,
-        `剩余可吃：${num(remainingKcal)} 千卡；蛋白${proteinDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(proteinDiff))}g，脂肪${fatDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(fatDiff))}g，碳水${carbDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(carbDiff))}g，纤维${fiberDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(fiberDiff))}g。`,
+        `剩余可吃：${num(remainingKcal)} 千卡；蛋白${proteinDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(proteinDiff), 0)}g，脂肪${fatDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(fatDiff), 0)}g，碳水${carbDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(carbDiff), 0)}g，纤维${fiberDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(fiberDiff), 0)}g。`,
       ].join('\n')
     );
   });
@@ -153,7 +153,7 @@ export function localRuleReply(input: CoachContextInput, question = ''): string 
       const s = safeSnapshot(p, input.dailyByMember);
       const rem = s.targets.dailyBudget - s.intake.totals.kcal;
       const pDiff = s.targets.macrosTarget.protein - s.intake.totals.protein;
-      return `${p.name}今天已吃 ${num(s.intake.totals.kcal)} 千卡，预算 ${num(s.targets.dailyBudget, 0)} 千卡，还能吃 ${num(rem)} 千卡，蛋白${pDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(pDiff))}g`;
+      return `${p.name}今天已吃 ${num(s.intake.totals.kcal)} 千卡，预算 ${num(s.targets.dailyBudget, 0)} 千卡，还能吃 ${num(rem)} 千卡，蛋白${pDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(pDiff), 0)}g`;
     });
     return `未接入大模型，先用本地账本回答：${summaries.join('；')}。去「我的 → AI 接口设置」填上 API Key 就能让我用你自己的大模型聊更多啦。`;
   }
@@ -168,10 +168,10 @@ export function localRuleReply(input: CoachContextInput, question = ''): string 
   const header = '未接入大模型，先用本地账本回答：';
   const tail = '去「我的 → AI 接口设置」填上 API Key 就能让我用你自己的大模型聊更多啦。';
 
-  const fact = `${p.name}今天已吃 ${num(eaten.kcal)} 千卡，预算 ${num(s.targets.dailyBudget, 0)} 千卡，还能吃 ${num(remaining)} 千卡，蛋白${proteinDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(proteinDiff))}g`;
+  const fact = `${p.name}今天已吃 ${num(eaten.kcal)} 千卡，预算 ${num(s.targets.dailyBudget, 0)} 千卡，还能吃 ${num(remaining)} 千卡，蛋白${proteinDiff >= 0 ? '还差' : '已超'} ${num(Math.abs(proteinDiff), 0)}g`;
 
   if (/蛋白|蛋白质/.test(q)) {
-    return `${header}${fact}（蛋白目标 ${num(t.protein)}g，已吃 ${num(eaten.protein)}g；脂肪 ${num(eaten.fat)}/${num(t.fat)}g，碳水 ${num(eaten.carb)}/${num(t.carb)}g，纤维 ${num(eaten.fiber)}/${num(t.fiber)}g）。${tail}`;
+    return `${header}${fact}（蛋白目标 ${num(t.protein, 0)}g，已吃 ${num(eaten.protein, 0)}g；脂肪 ${num(eaten.fat, 0)}/${num(t.fat, 0)}g，碳水 ${num(eaten.carb, 0)}/${num(t.carb, 0)}g，纤维 ${num(eaten.fiber, 0)}/${num(t.fiber, 0)}g）。${tail}`;
   }
   if (/俩人|双人|一起|对象|两个/.test(q)) {
     return `${header}${fact}；另一位${input.profiles.length > 1 ? (() => {
@@ -180,5 +180,5 @@ export function localRuleReply(input: CoachContextInput, question = ''): string 
       return `${other.name}已吃 ${num(os.intake.totals.kcal)} 千卡、预算 ${num(os.targets.dailyBudget, 0)} 千卡、还能吃 ${num(os.targets.dailyBudget - os.intake.totals.kcal)} 千卡`;
     })() : '暂无档案'}。${tail}`;
   }
-  return `${header}${fact}（脂肪 ${num(eaten.fat)}/${num(t.fat)}g，碳水 ${num(eaten.carb)}/${num(t.carb)}g，纤维 ${num(eaten.fiber)}/${num(t.fiber)}g）。${tail}`;
+  return `${header}${fact}（脂肪 ${num(eaten.fat, 0)}/${num(t.fat, 0)}g，碳水 ${num(eaten.carb, 0)}/${num(t.carb, 0)}g，纤维 ${num(eaten.fiber, 0)}/${num(t.fiber, 0)}g）。${tail}`;
 }

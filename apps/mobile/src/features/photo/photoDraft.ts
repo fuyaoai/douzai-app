@@ -1,6 +1,6 @@
 import {
   FoodItem, IngredientLine, MacroSet, MealType, ParsedFoodDraft,
-  makeCustomFoodFromLabel, matchFoodIdByName, resolveDraftToFood,
+  makeCustomFoodFromLabel, matchFoodIdSmart, resolveDraftToFood,
 } from '@douzai/core';
 
 export const LABEL_MISSING_ERROR = '没读到营养成分表的数字，请重拍清晰一点的表格正面或改用手动录入';
@@ -43,7 +43,7 @@ export function mapFoodDrafts(
   for (const d of drafts) {
     const name = (d.foodName || '').trim();
     if (!name) continue;
-    const matchedId = matchFoodIdByName(name, foods);
+    const matchedId = matchFoodIdSmart(name, foods);
     const food = resolveDraftToFood(name, foods, matchedId);
     if (food) {
       lines.push({
@@ -54,6 +54,13 @@ export function mapFoodDrafts(
       });
     } else {
       unmatchedNames.push(name);
+      lines.push({
+        foodId: 'temp:' + name, customName: name,
+        grams: Math.max(1, Math.round(d.grams) || 100),
+        note: (d.note ? d.note + ' · ' : '') + '库中暂无此食材',
+        confidence: 'low',
+        tempPer100g: /柠檬|迷迭香|香草|薄荷|罗勒|香菜|葱花|姜末/.test(name) ? { kcal: 30, protein: 1, fat: 0.3, carb: 6, fiber: 1 } : { kcal: 130, protein: 8, fat: 6, carb: 12, fiber: 1.5 },
+      });
     }
   }
   return { lines, unmatchedNames };

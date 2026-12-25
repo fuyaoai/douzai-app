@@ -48,6 +48,7 @@ export interface IngredientLine {
   grams: number;           // 这份食材的总克重（占份份额已在外层分配，或存整盘重量按比例分摊，见 MealEntry.shareMode）
   note?: string;           // 烹饪方式等
   confidence?: 'high' | 'medium' | 'low';
+  tempPer100g?: MacroSet; // 库中暂未收录时用户手填或临时估算的每100g营养（保证不丢菜）
 }
 
 export type MealType = 'breakfast' | 'lunch' | 'dinner' | 'snack';
