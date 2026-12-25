@@ -16,6 +16,7 @@ export interface MealDraft {
   note?: string;
   labelPer100g?: MacroSet; // 拍营养表得到的临时每100g营养（确认页据此入库或暂存）
   labelFoodName?: string;
+  unmatchedNames?: string[]; // 未匹配到本地食物库的食材名，仅用于确认页提醒
 }
 
 export interface MealTemplateForAlloc {
@@ -103,7 +104,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (Array.isArray(s.weights)) setWeights(s.weights);
           if (s.llmSettings) setLlmSettings({ ...DEFAULT_LLM_SETTINGS, ...s.llmSettings });
           if (s.dinnerRatio) setDinnerRatio(s.dinnerRatio);
-          if (s.mascotKind) setMascotKind(s.mascotKind as MascotKind);
+          if (s.mascotKind) setMascotKindState(s.mascotKind as MascotKind);
           if (s.activeMemberId) setActiveMemberIdState(s.activeMemberId);
         }
       } catch (e) {

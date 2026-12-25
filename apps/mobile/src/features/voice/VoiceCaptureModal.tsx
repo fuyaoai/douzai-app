@@ -18,6 +18,13 @@ function inferMealType(text: string): MealType {
   return 'dinner';
 }
 
+function formatMmss(totalSeconds: number): string {
+  const total = Math.max(0, Math.floor(totalSeconds));
+  const mm = String(Math.floor(total / 60)).padStart(2, '0');
+  const ss = String(total % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
 export default function VoiceCaptureModal() {
   const app = useApp();
   const [recording, setRecording] = React.useState(false);
@@ -120,7 +127,10 @@ export default function VoiceCaptureModal() {
       }
       // 关键顺序：先 closeModal 把 modal 置 null，再 startDraft 设为 confirmDraft，避免被后者关闭
       app.closeModal();
-      app.startDraft({ mealType: inferMealType(clean), lines, source: 'voice', note: clean.slice(0, 40) });
+      app.startDraft({
+        mealType: inferMealType(clean), lines, source: 'voice', note: clean.slice(0, 40),
+        unmatchedNames: missing.length ? missing : undefined,
+      });
     } catch (e: any) {
       setError(`AI 拆解失败：${e?.message ? String(e.message) : '未知错误'}`);
     } finally {
@@ -133,7 +143,7 @@ export default function VoiceCaptureModal() {
     app.closeModal();
   };
 
-  const mmss = `00:${String(seconds).padStart(2, '0')}`;
+  const mmss = formatMmss(seconds);
 
   return (
     <Modal visible transparent animationType="slide" onRequestClose={app.closeModal}>
