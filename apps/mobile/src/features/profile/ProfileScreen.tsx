@@ -1,3 +1,4 @@
+import { checkForUpdate, downloadAndInstallApk, currentAppVersion, openReleasePage } from '../../services/updater';
 // 豆仔「我的」页：身体档案（多成员独立）+ 自配大模型 API（BYOK）+ 豆仔搭子选择
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -10,12 +11,13 @@ import { Mascot, MASCOT_META, MascotKind } from '../../components/Mascot';
 import { BYOK_PRESETS, ByokPreset } from '../../services/byokTemplates';
 import { Profile, Sex, LlmSettings, calcTargets, callChatCompletion } from '@douzai/core';
 
-type SubTab = 'body' | 'byok' | 'mascot';
+type SubTab = 'body' | 'byok' | 'mascot' | 'update';
 
 const SUB_TABS: { key: SubTab; label: string }[] = [
   { key: 'body', label: '身体档案' },
   { key: 'byok', label: 'AI 接口设置' },
   { key: 'mascot', label: '豆仔搭子' },
+  { key: 'update', label: '更新' },
 ];
 
 const ACTIVITY_OPTIONS = [
@@ -551,12 +553,83 @@ export function ProfileScreen({ initialTab = 'body' }: ProfileScreenProps = {}) 
         {tab === 'body' && <BodyTab key={currentProfile.id} profile={currentProfile} onPick={setEditingId} onAdd={addMember} />}
         {tab === 'byok' && <ByokTab />}
         {tab === 'mascot' && <MascotTab />}
+        {tab === 'update' && <UpdateTab />}
       </ScrollView>
     </View>
   );
 }
 
 export default ProfileScreen;
+
+
+function UpdateTab() {
+  const [checking, setChecking] = React.useState(false);
+  const [result, setResult] = React.useState<any>(null);
+  const [error, setError] = React.useState('');
+  const [downloading, setDownloading] = React.useState(false);
+  const [progress, setProgress] = React.useState(0);
+
+  const onCheck = async () => {
+    setChecking(true); setError(''); setResult(null);
+    try {
+      const r = await checkForUpdate();
+      setResult(r);
+    } catch (e: any) {
+      setError(e?.message || '检查更新失败，请检查网络（访问 GitHub 在国内有时需要代理）');
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const onDownload = async () => {
+    if (!result?.apkUrl) return;
+    setDownloading(true); setError(''); setProgress(0);
+    try {
+      await downloadAndInstallApk(result.apkUrl, (f) => setProgress(f));
+    } catch (e: any) {
+      setError(e?.message || '下载或安装失败');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
+  return (
+    <View style={s.card}>
+      <Text style={s.sectionTitle}>检查更新 · GitHub 云发包</Text>
+      <Text style={{ fontSize: 13, color: T.sub, lineHeight: 20 }}>
+        当前版本：{currentAppVersion()}（安装包名称：豆仔）{'\n'}
+        来源：GitHub {require('../../services/updater').UPDATE_REPO} Releases{'\n'}
+        原理：每次发布新版会自动上传新 APK 到 GitHub，App 只比对版本号，有新包时点一下自动下载并调起安卓安装器覆盖升级（身体数据保留在本机不会丢）。
+      </Text>
+
+      <TouchableOpacity accessibilityLabel="检查更新按钮" onPress={onCheck} disabled={checking || downloading} style={[s.primaryBtn, { marginTop: 16 }]}>
+        <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{checking ? '正在检查 GitHub 新版本…' : '检查 GitHub 有没有新版本'}</Text>
+      </TouchableOpacity>
+
+      {result && (
+        <View style={{ marginTop: 16, backgroundColor: result.hasUpdate ? T.brandSoft : T.fill, borderRadius: 16, padding: 14 }}>
+          <Text style={{ fontSize: 14, fontWeight: '800', color: result.hasUpdate ? T.brandDeep : T.ink }}>
+            {result.hasUpdate ? `🎉 发现新版本 v${result.latestVersion}` : `✓ 已是最新版本（v${result.currentVersion}）`}
+          </Text>
+          {result.releaseNotes ? <Text style={{ fontSize: 12.5, color: T.inkSoft, marginTop: 8, lineHeight: 19 }}>更新说明：{'\n'}{result.releaseNotes}</Text> : null}
+          {result.hasUpdate && result.apkUrl ? (
+            <TouchableOpacity accessibilityLabel="立即下载安装新版本" onPress={onDownload} disabled={downloading} style={[s.primaryBtn, { marginTop: 12 }]}>
+              <Text style={{ color: '#fff', fontSize: 14, fontWeight: '700' }}>{downloading ? `下载中 ${Math.round(progress * 100)}%…` : '立即下载并安装更新'}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {result.apkUrl && !result.hasUpdate ? (
+            <Text style={{ fontSize: 12, color: T.muted, marginTop: 8 }}>若你想重装当前版本，也可打开 Release 页下载同名 APK 直接覆盖安装。</Text>
+          ) : null}
+          <TouchableOpacity accessibilityLabel="打开发布页面" onPress={() => openReleasePage(result.htmlUrl)} style={{ marginTop: 12 }}>
+            <Text style={{ color: T.brandDeep, fontSize: 13, fontWeight: '700' }}>在浏览器打开 GitHub 发布页 ↗</Text>
+          </TouchableOpacity>
+        </View>
+      )}
+
+      {error ? <Text accessibilityLabel="更新错误提示" style={{ color: T.over, fontSize: 12.5, marginTop: 12, lineHeight: 19 }}>{error}</Text> : null}
+    </View>
+  );
+}
 
 // ---------- 样式 ----------
 

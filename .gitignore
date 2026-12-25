@@ -1,7 +1,10 @@
 node_modules/
 .expo/
-dist/
-web-build/
+dist-web/
+dist-web-*/
+android/
+ios/
 *.log
 .DS_Store
-coverage/
+*.keystore
+*.jks
