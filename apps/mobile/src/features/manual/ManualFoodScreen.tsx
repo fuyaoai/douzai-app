@@ -52,7 +52,10 @@ function pickUnitIndex(food: FoodItem, grams: number): number {
   return best;
 }
 
+import { CustomFoodModal } from './CustomFoodModal';
+
 export default function ManualFoodScreen() {
+  const [customModalOpen, setCustomModalOpen] = React.useState(false);
   const app = useApp();
   const { allFoods } = app;
 
@@ -402,6 +405,9 @@ export default function ManualFoodScreen() {
       </ScrollView>
 
       {/* 本餐已选清单（底部固定面板） */}
+      <TouchableOpacity accessibilityLabel="manual-open-custom-food" onPress={() => setCustomModalOpen(true)} style={{ position: 'absolute', right: 18, bottom: 252, backgroundColor: T.ink, borderRadius: T.rPill, paddingHorizontal: 14, paddingVertical: 9, zIndex: 20 }}>
+        <Text style={{ color: '#fff', fontSize: 12, fontWeight: '700' }}>+ 手输营养表建食物</Text>
+      </TouchableOpacity>
       <View style={styles.bottomBar}>
         <View style={styles.bottomHead}>
           <Text style={styles.bottomTitle}>本餐清单（共 {picked.length} 项）</Text>
@@ -457,6 +463,13 @@ export default function ManualFoodScreen() {
           </Text>
         </TouchableOpacity>
       </View>
+      <CustomFoodModal visible={customModalOpen} onClose={() => setCustomModalOpen(false)} onAdded={(fid) => {
+        setCustomModalOpen(false);
+        const f = allFoods.find((x) => x.id === fid);
+        if (f) {
+          app.startDraft({ mealType, lines: [{ foodId: f.id, grams: f.defaultGrams }], source: 'manual' });
+        }
+      }} />
     </View>
   );
 }
@@ -537,13 +550,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    bottom: 0,
-    backgroundColor: T.bg,
+    bottom: 80,
+    backgroundColor: 'rgba(245,244,240,0.97)',
     borderTopWidth: 1,
     borderTopColor: T.hairline,
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 22,
+    borderRadius: 22,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 12,
   },
   bottomHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
   bottomTitle: { fontSize: 15, fontWeight: '700', color: T.ink },

@@ -7,13 +7,13 @@ import { AppProvider, useApp, ActiveTab } from './src/state/AppContext';
 import { T, cardShadow } from './src/theme/tokens';
 import { Mascot, MASCOT_META, MascotKind } from './src/components/Mascot';
 import { MealConfirmModal } from './src/components/MealConfirmModal';
-import { TodayScreen } from './src/features/today/TodayScreen';
-import { DiaryScreen } from './src/features/diary/DiaryScreen';
-import { ManualFoodScreen } from './src/features/manual/ManualFoodScreen';
-import { CoachScreen } from './src/features/coach/CoachScreen';
-import { ProfileScreen } from './src/features/profile/ProfileScreen';
-import { VoiceCaptureModal } from './src/features/voice/VoiceCaptureModal';
-import { PhotoCaptureModal } from './src/features/photo/PhotoCaptureModal';
+import TodayScreen from './src/features/today/TodayScreen';
+import DiaryScreen from './src/features/diary/DiaryScreen';
+import ManualFoodScreen from './src/features/manual/ManualFoodScreen';
+import CoachScreen from './src/features/coach/CoachScreen';
+import ProfileScreen from './src/features/profile/ProfileScreen';
+import VoiceCaptureModal from './src/features/voice/VoiceCaptureModal';
+import PhotoCaptureModal from './src/features/photo/PhotoCaptureModal';
 
 
 function TabIcon({ name, on }: { name: string; on: boolean }) {

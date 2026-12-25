@@ -32,12 +32,12 @@ describe('photoDraft', () => {
     expect(lines[1]).toMatchObject({ foodId: rice.id, grams: 150 });
   });
 
-  it('未匹配食物进入 unmatchedNames 不伪造 foodId', () => {
-    const { lines, unmatchedNames } = mapFoodDrafts([
-      { foodName: '火星神秘果XYZ', grams: 80, confidence: 'low' },
-    ], SEED_FOODS);
-    expect(lines).toEqual([]);
-    expect(unmatchedNames).toEqual(['火星神秘果XYZ']);
+  it('未匹配食物进入 unmatchedNames 且不伪造库内 foodId、以临时项保留不丢菜', () => {
+    const res = mapFoodDrafts([{ foodName: '火星神秘果XYZ', grams: 80, confidence: 'low' }], SEED_FOODS);
+    expect(res.unmatchedNames).toEqual(['火星神秘果XYZ']);
+    expect(res.lines.length).toBe(1);
+    expect(res.lines[0].foodId.startsWith('temp:')).toBe(true);
+    expect(SEED_FOODS.some(f => f.id === res.lines[0].foodId)).toBe(false);
   });
 
   it('营养标签生成自定义包装食品', () => {

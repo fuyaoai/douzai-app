@@ -32,9 +32,9 @@ export function computeMealForMember(
 
   const baseParts = meal.lines
     .map((l) => {
-      const f = foodLookup(l.foodId);
-      if (!f) return null; // 未匹配到库的食物不静默算 0 假装已计入？在入库前由上层校验拦截；这里跳过无映射行
-      return scaleMacro(f.per100g, l.grams * totalWeightFactor);
+      const per = foodLookup(l.foodId)?.per100g ?? l.tempPer100g;
+      if (!per) return null;
+      return scaleMacro(per, l.grams * totalWeightFactor);
     })
     .filter((x): x is MacroSet => x !== null);
 
@@ -42,8 +42,8 @@ export function computeMealForMember(
 
   const customParts = (alloc.customLines ?? [])
     .map((l) => {
-      const f = foodLookup(l.foodId);
-      return f ? scaleMacro(f.per100g, l.grams) : null;
+      const per = foodLookup(l.foodId)?.per100g ?? l.tempPer100g;
+      return per ? scaleMacro(per, l.grams) : null;
     })
     .filter((x): x is MacroSet => x !== null);
 
