@@ -240,7 +240,7 @@ const s = StyleSheet.create({
   bubbleTxtUser: { color: '#fff' },
   quickPill: { backgroundColor: T.fill, borderRadius: T.rPill, paddingHorizontal: 13, paddingVertical: 9 },
   quickTxt: { fontSize: 12, color: T.ink, fontWeight: '600' },
-  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 24, backgroundColor: T.bg, borderTopWidth: 1, borderTopColor: T.hairline },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 12, marginBottom: 78, backgroundColor: T.bg, borderTopWidth: 1, borderTopColor: T.hairline },
   input: { flex: 1, height: 46, borderRadius: T.rPill, backgroundColor: T.card, paddingHorizontal: 16, fontSize: 14, color: T.ink, ...cardShadow },
   sendBtn: { height: 46, borderRadius: T.rPill, backgroundColor: T.ink, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
   sendTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },

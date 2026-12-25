@@ -1,6 +1,8 @@
 // 首页仪表盘：单人视角（默认）+ 双人对比视角
 // 只读 useApp()，不修改任何公共状态文件
 import React from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Circle as SvgCircle, Path as SvgPath } from 'react-native-svg';
 import { DimensionValue, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { FoodItem, MealEntry, Profile } from '@douzai/core';
 import { T, cardShadow } from '../../theme/tokens';
@@ -118,14 +120,18 @@ function QuickAdd() {
     { label: '拍照识别', a11y: 'today-go-photo', onPress: () => app.openModal('photo') },
   ];
   return (
-    <View style={{ marginTop: 22 }}>
-      <SectionTitle title="快速记一餐" />
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-        {items.map((it) => (
-          <TouchableOpacity key={it.a11y} accessibilityLabel={it.a11y} onPress={it.onPress} style={[s.quickBtn, cardShadow]}>
-            <Text style={s.quickTxt}>{it.label}</Text>
-          </TouchableOpacity>
-        ))}
+    <View style={{ marginTop: 18 }}>
+      <SectionTitle title="记一餐" sub="无需 AI 也能手动精确记" />
+      <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
+        <TouchableOpacity accessibilityLabel="today-go-manual" onPress={items[0].onPress} style={[s.quickPrimary, cardShadow]}>
+          <View style={s.quickPrimaryIcon}><Text style={{ color: '#fff', fontSize: 18, fontWeight: '700', lineHeight: 20 }}>+</Text></View>
+          <Text style={s.quickPrimaryTxt}>手动选食物</Text>
+          <Text style={s.quickPrimarySub}>克重 / 碗 / 个</Text>
+        </TouchableOpacity>
+        <TouchableOpacity accessibilityLabel="today-go-photo" onPress={items[2].onPress} style={[s.quickSecondary, cardShadow]}>
+          <Text style={s.quickSecondaryTxt}>拍照识别</Text>
+          <Text style={s.quickSecondarySub}>食物 / 营养表</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -232,33 +238,69 @@ function SingleView({
 
   return (
     <>
-      {/* Hero 大卡 */}
-      <View style={[s.hero, cardShadow]}>
-        <Text style={s.heroLabel}>{profile.name} · 今天还能吃</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', marginTop: 2 }}>
-          <Text style={s.heroNum}>{remain}</Text>
-          <Text style={s.heroUnit}>千卡</Text>
-        </View>
-        <View style={{ marginTop: 16 }}>
-          <Progress value={used} color={T.brand} />
-        </View>
-        <View style={s.heroMetaRow}>
-          <Text style={s.heroMeta}>已吃 {Math.round(intake.totals.kcal)} 千卡</Text>
-          <Text style={s.heroMeta}>已用 {used}%</Text>
-        </View>
+      {/* Hero 大卡：品牌叶绿渐变 + 弧光几何装饰 + 角色陪伴气泡 + 玻璃进度 */}
+      <View style={[s.hero, s.heroElevated]}>
+        <LinearGradient colors={['#47AB79', '#2F8F5F', '#26784E']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.heroGradient}>
+          {/* 柔和几何装饰：右上角光环与底部弧线，不抢字 */}
+          <Svg width={230} height={230} viewBox="0 0 230 230" style={{ position: 'absolute', right: -55, top: -75 }} pointerEvents="none">
+            <SvgCircle cx="115" cy="115" r="95" stroke="rgba(255,255,255,0.11)" strokeWidth={26} fill="none" />
+            <SvgCircle cx="115" cy="115" r="62" stroke="rgba(255,255,255,0.09)" strokeWidth={14} fill="none" />
+            <SvgCircle cx="115" cy="115" r="26" fill="rgba(255,255,255,0.08)" />
+          </Svg>
+          <View pointerEvents="none" style={s.decorWaveWrap}>
+            <Svg width="100%" height="90" viewBox="0 0 360 90" preserveAspectRatio="none">
+              <SvgPath d="M0 62 Q90 22 190 52 T360 30 L360 90 L0 90 Z" fill="rgba(255,255,255,0.07)" />
+            </Svg>
+          </View>
 
-        <View style={s.heroPillRow}>
-          <View style={[s.pillChip, { backgroundColor: T.brandSoft }]}>
-            <Text style={[s.pillChipTxt, { color: T.brandDeep }]}>预计缺口 +{deficit.kcal}</Text>
+          <View style={s.heroTopRow}>
+            <View style={s.heroGlassChip}>
+              <View style={s.heroDot} />
+              <Text style={s.heroGlassChipTxt}>{profile.name} · 今日可吃</Text>
+            </View>
+            <Text style={s.heroDayChip}>{remain >= 0 ? '状态轻盈' : '今天略超，别慌'}</Text>
           </View>
-          <View style={[s.pillChip, { backgroundColor: T.fill }]}>
-            <Text style={s.pillChipTxt}>目标缺口 {targets.deficitTarget}</Text>
+
+          <View style={s.heroMainRow}>
+            <View style={{ flex: 1 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end' }}>
+                <Text style={s.heroNum}>{remain}</Text>
+                <Text style={s.heroUnit}>千卡</Text>
+              </View>
+              <Text style={s.heroSubNote}>
+                已吃 {Math.round(intake.totals.kcal)} · 预算 {targets.dailyBudget} 千卡
+              </Text>
+            </View>
+            <View style={s.heroMascotBubbleWrap}>
+              <Mascot kind={app.mascotKind} size={66} mood={overProtein ? 'care' : remain < 150 ? 'wink' : 'happy'} />
+              <View style={s.heroMascotBubble}>
+                <Text style={s.heroMascotBubbleTxt}>{overProtein ? '蛋白够啦！' : remain < 0 ? '明早清淡点' : used < 35 ? '还留了挺多' : remain < 400 ? '悠着点吃哦' : '缺口稳稳的'}</Text>
+              </View>
+            </View>
           </View>
-        </View>
-        <Text style={s.heroNote}>
-          {deficit.note} · 日耗 {targets.tdee} · 基础代谢 {targets.bmr} · 运动不折算加餐
-        </Text>
+
+          {/* 玻璃进度条 */}
+          <View style={s.heroGlassTrack}>
+            <View style={[s.heroGlassFill, { width: pctWidth(used) }]} />
+          </View>
+          <View style={s.heroMetaRow}>
+            <Text style={s.heroMetaLight}>今日预算已用 {used}%</Text>
+            <Text style={s.heroMetaLight}>{Math.max(0, Math.min(100, used))}%</Text>
+          </View>
+
+          <View style={s.heroPillRow}>
+            <View style={[s.glassPill, { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
+              <Text style={s.glassPillTxt}>预计缺口 +{deficit.kcal}</Text>
+            </View>
+            <View style={[s.glassPill, { backgroundColor: 'rgba(31,36,32,0.18)' }]}>
+              <Text style={s.glassPillTxt}>目标缺口 {targets.deficitTarget}</Text>
+            </View>
+          </View>
+        </LinearGradient>
       </View>
+
+      {/* 紧凑营养目标底注：一行交代口径，不堆文字 */}
+      <Text style={s.heroFootNote}>日耗 {targets.tdee} · 基础代谢 {targets.bmr} · 运动热量不自动折算加餐</Text>
 
       {/* 四营养 2×2 */}
       <View style={s.macroGrid}>
@@ -406,16 +448,30 @@ const s = StyleSheet.create({
   pillOff: { backgroundColor: T.card },
   pillTxt: { fontSize: 13, fontWeight: '700' },
 
-  hero: { backgroundColor: T.card, borderRadius: T.rHero, padding: 20, marginTop: 12 },
-  heroLabel: { fontSize: 13.5, color: T.sub, fontWeight: '600' },
-  heroNum: { fontSize: 68, fontWeight: '800', color: T.ink, letterSpacing: -2, lineHeight: 74 },
-  heroUnit: { fontSize: 15, color: T.sub, fontWeight: '600', marginLeft: 8, marginBottom: 12 },
-  heroMetaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  heroMeta: { fontSize: 12.5, color: T.sub },
-  heroPillRow: { flexDirection: 'row', gap: 8, marginTop: 16 },
-  pillChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: T.rPill },
-  pillChipTxt: { fontSize: 12.5, color: T.inkSoft, fontWeight: '700' },
-  heroNote: { fontSize: 11.5, color: T.muted, marginTop: 10, lineHeight: 16 },
+  hero: { borderRadius: T.rHero, marginTop: 12, overflow: 'hidden' },
+  heroElevated: { shadowColor: '#26784E', shadowOffset: { width: 0, height: 12 }, shadowOpacity: 0.24, shadowRadius: 22, elevation: 8 },
+  heroGradient: { paddingHorizontal: 20, paddingTop: 18, paddingBottom: 18 },
+  decorWaveWrap: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  heroTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', zIndex: 2 },
+  heroGlassChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 999, paddingHorizontal: 11, paddingVertical: 5 },
+  heroDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#E9F8D8', marginRight: 6 },
+  heroGlassChipTxt: { fontSize: 12, color: '#fff', fontWeight: '700' },
+  heroDayChip: { fontSize: 11.5, color: 'rgba(255,255,255,0.88)', fontWeight: '600' },
+  heroMainRow: { flexDirection: 'row', alignItems: 'center', marginTop: 10, zIndex: 2 },
+  heroNum: { fontSize: 64, fontWeight: '800', color: '#FFFFFF', letterSpacing: -2, lineHeight: 68 },
+  heroUnit: { fontSize: 14, color: 'rgba(255,255,255,0.88)', fontWeight: '600', marginLeft: 8, marginBottom: 10 },
+  heroSubNote: { fontSize: 12, color: 'rgba(255,255,255,0.8)', marginTop: 2 },
+  heroMascotBubbleWrap: { alignItems: 'center', marginRight: 4 },
+  heroMascotBubble: { backgroundColor: '#FFFFFF', borderRadius: 999, paddingHorizontal: 9, paddingVertical: 4, marginTop: -4 },
+  heroMascotBubbleTxt: { fontSize: 10.5, fontWeight: '800', color: T.brandDeep },
+  heroGlassTrack: { height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.22)', marginTop: 14, overflow: 'hidden' },
+  heroGlassFill: { height: 8, borderRadius: 4, backgroundColor: '#FFFFFF' },
+  heroMetaRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  heroMetaLight: { fontSize: 11.5, color: 'rgba(255,255,255,0.86)', fontWeight: '600' },
+  heroPillRow: { flexDirection: 'row', gap: 8, marginTop: 14 },
+  glassPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: T.rPill },
+  glassPillTxt: { fontSize: 12, color: '#FFFFFF', fontWeight: '700' },
+  heroFootNote: { fontSize: 11, color: T.muted, marginTop: 8, marginLeft: 4 },
 
   macroGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 14 },
   macroCard: { width: '48%', flexGrow: 1, backgroundColor: T.card, borderRadius: T.rTile, padding: 14 },
@@ -428,8 +484,13 @@ const s = StyleSheet.create({
   warnTitle: { fontSize: 14.5, fontWeight: '800', color: '#9A5B22' },
   warnBody: { fontSize: 12.5, color: '#7A5330', lineHeight: 19, marginTop: 6 },
 
-  quickBtn: { flex: 1, minHeight: 62, backgroundColor: T.card, borderRadius: T.rTile, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  quickTxt: { fontSize: 12.5, fontWeight: '700', color: T.ink, textAlign: 'center' },
+  quickPrimary: { flex: 1.45, backgroundColor: T.ink, borderRadius: T.rTile, padding: 14, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  quickPrimaryIcon: { width: 28, height: 28, borderRadius: 14, backgroundColor: T.brand, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  quickPrimaryTxt: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  quickPrimarySub: { width: '100%', color: 'rgba(255,255,255,0.62)', fontSize: 11, marginTop: 5, marginLeft: 36 },
+  quickSecondary: { flex: 1, backgroundColor: T.card, borderRadius: T.rTile, padding: 14, justifyContent: 'center' },
+  quickSecondaryTxt: { color: T.ink, fontSize: 15, fontWeight: '800' },
+  quickSecondarySub: { color: T.muted, fontSize: 11, marginTop: 5 },
 
   sectionTitleRow: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' },
   sectionTitle: { fontSize: 15.5, fontWeight: '800', color: T.ink },

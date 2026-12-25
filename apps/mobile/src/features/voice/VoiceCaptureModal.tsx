@@ -2,7 +2,7 @@ import React from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, Modal, SafeAreaView,
 } from 'react-native';
-import { parseMealTextWithLlm, matchFoodIdByName, resolveDraftToFood, type IngredientLine, type MealType } from '@douzai/core';
+import { parseMealTextWithLlm, matchFoodIdSmart, resolveDraftToFood, type IngredientLine, type MealType } from '@douzai/core';
 import { useApp } from '../../state/AppContext';
 import { Mascot } from '../../components/Mascot';
 import { T, cardShadow } from '../../theme/tokens';
@@ -108,21 +108,23 @@ export default function VoiceCaptureModal() {
       // const nativeAudioUri: string | undefined = undefined;
       // if (nativeAudioUri) draftText = await transcribeAudioFile(app.llmSettings, nativeAudioUri, 'audio/m4a');
 
-      const parsed = await parseMealTextWithLlm(app.llmSettings, draftText);
+      const parsed = await parseMealTextWithLlm(app.llmSettings, draftText, undefined, app.allFoods);
       const lines: IngredientLine[] = [];
       const missing: string[] = [];
       parsed.forEach((it) => {
-        const matchedId = it.matchedFoodId || matchFoodIdByName(it.foodName, app.allFoods);
+        const matchedId = it.matchedFoodId || matchFoodIdSmart(it.foodName, app.allFoods);
         const food = resolveDraftToFood(it.foodName, app.allFoods, matchedId);
         if (food) {
           lines.push({ foodId: food.id, grams: it.grams, note: it.note, confidence: it.confidence });
         } else {
+          // 绝不丢菜：未入库食材作为「待核对临时项」进入确认卡，附保守默认热量供用户修改
           missing.push(it.foodName);
+          lines.push({ foodId: 'temp:' + it.foodName, customName: it.foodName, grams: it.grams, note: (it.note ? it.note + ' · ' : '') + '库中暂无此食材', confidence: 'low', tempPer100g: { kcal: 130, protein: 8, fat: 6, carb: 12, fiber: 1.5 } });
         }
       });
       if (missing.length) setUnmatched(missing);
       if (!lines.length) {
-        setError('这次没匹配到食物库里的食材，没帮你入账。可以先去「手动选食物」里补充，或换个更具体的食物名再试。');
+        setError('没有识别出食物，换个说法再试试，比如「一碗米饭、120克鸡胸」。');
         return;
       }
       // 关键顺序：先 closeModal 把 modal 置 null，再 startDraft 设为 confirmDraft，避免被后者关闭

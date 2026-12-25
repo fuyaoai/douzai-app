@@ -9,7 +9,12 @@
     "backgroundColor": "#F5F4F0",
     "newArchEnabled": true,
     "ios": { "supportsTablet": false, "bundleIdentifier": "com.douzai.app" },
-    "android": { "package": "com.douzai.app" },
+    "android": {
+      "package": "com.douzai.app",
+      "versionCode": 1,
+      "permissions": ["REQUEST_INSTALL_PACKAGES", "INTERNET"]
+    },
+    "plugins": ["expo-file-system"],
     "web": { "bundler": "metro", "bundlerVersion": "0.83.0" }
   }
 }
