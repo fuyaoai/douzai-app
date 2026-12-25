@@ -2,7 +2,7 @@
   "expo": {
     "name": "豆仔",
     "slug": "douzai",
-    "version": "0.1.5",
+    "version": "0.1.6",
     "scheme": "douzai",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.douzai.app",
-      "versionCode": 6,
+      "versionCode": 7,
       "permissions": [
         "REQUEST_INSTALL_PACKAGES",
         "INTERNET"
