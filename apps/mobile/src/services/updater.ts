@@ -1,3 +1,5 @@
+export { compareVersions } from './versionCompare';
+import { compareVersions } from './versionCompare';
 // GitHub Releases 一键检查与下载安装更新（Android 原生）
 // 设计：公开仓库无需 Token 即可读最新 Release；下载走官方 asset 直链（浏览器跟随重定向下载 APK）
 import { Platform } from 'react-native';
@@ -29,20 +31,6 @@ export function currentAppVersion(): string {
     Application.nativeApplicationVersion ||
     '0.1.0'
   );
-}
-
-/** 语义化版本比较：a > b 返回 1，相等 0，小于 -1（支持 v1.2.3 / 1.2.3-beta.1 前缀清理） */
-export function compareVersions(a: string, b: string): number {
-  const clean = (v: string) => v.trim().replace(/^v/i, '').split('-')[0].split('.').map((x) => parseInt(x, 10) || 0);
-  const pa = clean(a);
-  const pb = clean(b);
-  const len = Math.max(pa.length, pb.length);
-  for (let i = 0; i < len; i++) {
-    const x = pa[i] || 0;
-    const y = pb[i] || 0;
-    if (x !== y) return x > y ? 1 : -1;
-  }
-  return 0;
 }
 
 export async function checkForUpdate(repo: string = UPDATE_REPO): Promise<UpdateCheckResult> {
