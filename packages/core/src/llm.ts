@@ -18,7 +18,7 @@ export async function callChatCompletion(
   const ctrl = new AbortController();
   const timeout = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 45000);
   try {
-    const res = await fetch(url, {
+    const doFetch = async (withJsonFormat: boolean) => fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -28,13 +28,28 @@ export async function callChatCompletion(
         model,
         messages,
         temperature: 0.2,
-        ...(opts.json ? { response_format: { type: 'json_object' } } : {}),
+        max_tokens: 4096,
+        ...(withJsonFormat && opts.json ? { response_format: { type: 'json_object' } } : {}),
       }),
       signal: ctrl.signal as any,
     });
-    if (!res.ok) {
+
+    let res = await doFetch(true);
+    if (!res.ok && opts.json) {
+      const peek = await res.text().catch(() => '');
+      // 部分 OpenAI 兼容网关不支持 response_format 参数 → 自动去掉重试一次
+      if (res.status === 400 || res.status === 404 || res.status === 422) {
+        res = await doFetch(false);
+        if (!res.ok) {
+          const txt2 = await res.text().catch(() => '');
+          throw new Error(`大模型接口返回错误 (${res.status})：${(txt2 || peek).slice(0, 240)}`);
+        }
+      } else {
+        throw new Error(`大模型接口返回错误 (${res.status})：${peek.slice(0, 240)}`);
+      }
+    } else if (!res.ok) {
       const txt = await res.text().catch(() => '');
-      throw new Error(`大模型接口返回错误 (${res.status})：${txt.slice(0, 200)}`);
+      throw new Error(`大模型接口返回错误 (${res.status})：${txt.slice(0, 240)}`);
     }
     const data = await res.json();
     const content = data?.choices?.[0]?.message?.content;
@@ -46,12 +61,21 @@ export async function callChatCompletion(
 }
 
 export function extractJson<T>(raw: string): T {
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const candidate = (fenced ? fenced[1] : raw).trim();
-  const start = candidate.indexOf('{');
-  const end = candidate.lastIndexOf('}');
-  if (start < 0 || end < 0) throw new Error('模型返回中未找到 JSON 对象');
-  return JSON.parse(candidate.slice(start, end + 1)) as T;
+  const cleaned = String(raw || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
+  const fenced = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/);
+  const candidate = (fenced ? fenced[1] : cleaned).trim();
+  const objStart = candidate.indexOf('{');
+  const objEnd = candidate.lastIndexOf('}');
+  const arrStart = candidate.indexOf('[');
+  const arrEnd = candidate.lastIndexOf(']');
+  if (objStart >= 0 && objEnd > objStart) {
+    return JSON.parse(candidate.slice(objStart, objEnd + 1)) as T;
+  }
+  if (arrStart >= 0 && arrEnd > arrStart) {
+    const arr = JSON.parse(candidate.slice(arrStart, arrEnd + 1));
+    return ({ items: arr } as unknown) as T;
+  }
+  throw new Error('模型返回中未找到有效 JSON（可能是思考过长被截断，请重试）');
 }
 
 const PARSE_PROMPT = `你是「豆仔」饮食助手的食物拆解器。从用户的中文口语或图片描述中拆出吃了哪些食物、各多少克、烹饪方式。
