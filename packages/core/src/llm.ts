@@ -93,10 +93,10 @@ export async function parseMealTextWithLlm(settings: LlmSettings, text: string, 
     ],
     { json: true }
   );
-  const data = extractJson<{ items: Array<{ foodName: string; grams: number; confidence?: string; note?: string }> }>(raw);
+  const data = extractJson<{ items: Array<{ foodName?: string; foodIname?: string; name?: string; grams?: number; confidence?: string; note?: string }> }>(raw);
   if (!Array.isArray(data.items)) throw new Error('解析结果缺少 items 数组');
   return data.items.map((it) => ({
-    foodName: String(it.foodName || '').trim(),
+    foodName: String(it.foodName || it.foodIname || it.name || '').trim(),
     grams: Math.max(1, Number(it.grams) || 100),
     confidence: (['high', 'medium', 'low'].includes(String(it.confidence)) ? it.confidence : 'medium') as 'high' | 'medium' | 'low',
     note: it.note ? String(it.note) : undefined,
@@ -124,10 +124,10 @@ export async function parseMealImageWithLlm(
     ],
     { json: true, useVision: true, timeoutMs: 60000 }
   );
-  const data = extractJson<{ items: Array<{ foodName: string; grams: number; confidence?: string; note?: string; labelPer100g?: any }> }>(raw);
+  const data = extractJson<{ items: Array<{ foodName?: string; foodIname?: string; name?: string; grams?: number; confidence?: string; note?: string; labelPer100g?: any }> }>(raw);
   if (!Array.isArray(data.items)) throw new Error('图片解析结果缺少 items 数组');
   return data.items.map((it) => ({
-    foodName: String(it.foodName || '').trim(),
+    foodName: String(it.foodName || it.foodIname || it.name || '').trim(),
     grams: Math.max(1, Number(it.grams) || 100),
     confidence: (['high', 'medium', 'low'].includes(String(it.confidence)) ? it.confidence : 'medium') as 'high' | 'medium' | 'low',
     note: it.note ? String(it.note) : undefined,
