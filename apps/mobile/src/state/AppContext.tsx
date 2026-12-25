@@ -16,6 +16,7 @@ export interface MealDraft {
   note?: string;
   labelPer100g?: MacroSet; // 拍营养表得到的临时每100g营养（确认页据此入库或暂存）
   labelFoodName?: string;
+  unmatchedNames?: string[]; // 未匹配到本地食物库的食材名，仅用于确认页提醒
 }
 
 export interface MealTemplateForAlloc {
