@@ -1,18 +1,81 @@
-# 豆仔 Douzai · 双人共餐减脂管理 App
+# 豆仔 Douzai · shared-meal weight-loss tracker
 
-主打「多人独立档案 + 共同进餐按比例分账」，支持手动选食物（默认单位/克重可改）、语音、拍照识实物与拍营养表、自配大模型 API（BYOK），以及 7 位可选豆仔家族 AI 搭子。
+**English** | [简体中文](./README.zh-CN.md)
 
-## 安卓安装与一键更新
-- 仓库：`https://github.com/fuyaoai/douzai-app`
-- 安装包下载页（Releases）：`https://github.com/fuyaoai/douzai-app/releases`
-- 手机端一键更新入口：`我的 → 更新`（检查 GitHub Releases 最新 tag，有新版则显示更新日志与「立即下载并安装更新」按钮）
-  - 首次安装来自 APK 时，安卓 8.0+ 会要求允许「豆仔」安装未知来源应用，授权一次以后升级都能直接调起系统安装器。
-  - 访问与下载 GitHub Release 在国内需要手机网络能正常连接 GitHub。
-- 每次发布新版（GitHub Actions 自动执行）：
-  - 云端自动 patch 版本号（只升 patch 第三位），用同一把正式 keystore 签名编译 `app-release.apk`，发布到 GitHub Releases。
-  - 签名钥匙备份：宿主机 `~/.config/douzai-signing/douzai-release.keystore` 与 `~/.config/secrets/douzai-release.keystore`（密码在 `~/.config/secrets/douzai_keystore_pass`），**切勿丢失或更换，否则旧版无法覆盖安装**。
+A calorie-tracking app for couples, friends and anyone who eats from the same table. Several
+independent profiles, one meal log, and one shared meal split by ratio so nobody has to write down
+"half of that bowl" twice. Built with Expo / React Native + TypeScript.
 
-## 本地工程命令
-- 类型检查：`npx tsc --noEmit -p apps/mobile/tsconfig.json`
-- 单元测试：`npx vitest run`
-- 网页预览：`cd apps/mobile && npx expo start --web --port 8088` 或 `npx expo export --platform web`
+![Douzai screens](docs/screenshot.png)
+
+## What it does
+
+- **Independent profiles, one ledger per person.** Each member has their own budget, macro targets
+  and today-view; the home screen switches between *only A* / *only B* / *both, side by side*.
+- **Shared meals split by ratio.** Log the whole table once (e.g. 150g rice + 120g chicken) and set
+  who ate what — `60% / 40%`, or explicit grams per person, or a personal side dish. Nutrition is
+  then computed per member, and the totals are validated for weight conservation.
+- **Manual logging, precise by default.** Pick foods, then adjust by unit or by weight: grams,
+  bowls, pieces, with `0.5`-step steppers. No AI needed for this path.
+- **Voice and photo input.** Say what you ate (speech → text → model), or shoot a plate — the model
+  breaks it into foods and gram weights which you can review before saving.
+- **Nutrition-label OCR.** Photograph a label (or type the numbers) and Douzai turns it into a
+  reusable custom food, converting kJ to kcal.
+- **BYOK — bring your own model key.** Any OpenAI-compatible endpoint; presets for Zhipu GLM, Qwen,
+  OpenAI, Kimi, DeepSeek and a custom URL. Text, vision and speech models are configured separately.
+- **7 AI companion personas.** 豆仔, 蜜薯, 阿黑, 豆丁, 豆沙, 豆叔, 小青 — same deterministic math, a
+  different tone of coach. They talk; they never do the arithmetic.
+- **Everything stays on the phone.** No account, no sync, no analytics — data lives in local
+  storage and the only network calls go to the model provider you configured.
+- **In-app updates on Android.** Checks GitHub Releases, downloads the APK and hands it to the
+  system installer.
+
+## Install (Android)
+
+1. Download the latest `douzai-v*.apk` from
+   [Releases](https://github.com/fuyaoai/douzai-app/releases).
+2. The APK is signed with the project's release keystore. On Android 8.0+ you will be asked once to
+   allow installing from unknown sources for 豆仔; after that, upgrades install straight away.
+3. To update from inside the app: **我的 → 更新** (My → Update). It fetches the newest tag, shows the
+   release notes and offers "立即下载并安装更新" (download and install).
+
+## Local development
+
+Requires Node 20+ and a JDK only if you build the Android project.
+
+```bash
+npm ci                                          # install the monorepo workspaces
+npx tsc --noEmit -p apps/mobile/tsconfig.json   # type check
+npx vitest run                                   # unit tests (nutrition, sharing, units, drafts)
+cd apps/mobile && npx expo start                 # Expo dev server (press a / w for Android / web)
+```
+
+Releases are built by `.github/workflows/build-android.yml`: on a `v*` tag (or a manual
+`workflow_dispatch`) it bumps the patch version, runs the tests, prebuilds the Android project with
+the release keystore from repository secrets, builds a universal release APK and publishes it as a
+GitHub Release.
+
+## Configuring BYOK
+
+Nothing is baked in — you paste your own key in 豆仔's settings, or pass it as environment variables
+when running the smoke test in `scripts/verify-byok-node.mjs`:
+
+```bash
+export WB_API_KEY=sk-...                       # required
+export WB_BASE_URL=https://api.openai.com/v1   # required, OpenAI-compatible base URL
+export WB_MODEL=deepseek-v4.1-flash            # optional
+node scripts/verify-byok-node.mjs              # asks the model for a food breakdown and asserts it
+```
+
+## Repository layout
+
+| Path | What's in it |
+|---|---|
+| `apps/mobile` | Expo / React Native app: today dashboard, diary, manual logging, voice, photo, coach, profile |
+| `packages/core` | Pure TypeScript: nutrition math, meal sharing, custom foods, LLM prompts/parsers, seed foods |
+| `scripts/` | Release helpers (Android signing/manifest patches) and the BYOK smoke test |
+
+## License
+
+No license file is included in this repository. All rights reserved by the author unless stated
+otherwise in the repository.

@@ -1,12 +1,12 @@
-name: 构建豆仔安卓安装包
+name: Build Douzai Android APK
 
 on:
   workflow_dispatch:
     inputs:
       notes:
-        description: 本次更新说明（会写进 Release 更新日志，手机端能看到）
+        description: Release notes for this build (shown in the in-app updater)
         required: false
-        default: "界面与功能优化，修复已知问题"
+        default: "UI and feature polish, bug fixes"
   push:
     tags:
       - 'v*'
@@ -33,7 +33,7 @@ jobs:
         with:
           node-version: '20'
 
-      - name: 计算版本号并回写 app.json
+      - name: Compute the next version and write it back to app.json
         id: ver
         run: |
           git config user.name "github-actions[bot]"
@@ -45,7 +45,7 @@ jobs:
           BASE="${LAST_TAG#v}"
           if [ -z "$BASE" ]; then BASE="$CUR"; fi
           NEXT=$(python3 -c "v='${BASE}'.split('.'); v[2]=str(int(v[2])+1); print('.'.join(v))")
-          # 若手动推了同名 tag，以 tag 为准
+          # A manually pushed tag of the same name wins.
           if [ "${{ github.ref_type }}" = "tag" ]; then NEXT="${{ github.ref_name }}"; NEXT="${NEXT#v}"; fi
           python3 - "$NEXT" << 'PY'
           import json, sys
@@ -58,16 +58,17 @@ jobs:
           json.dump(d, open(p, 'w'), indent=2, ensure_ascii=False)
           PY
           echo "version=$NEXT" >> "$GITHUB_OUTPUT"
-          # 若 tag 已经指向当前 commit，则不重复 push tag，避免触发循环
+          # Skip the commit when nothing changed, so a tag pointing at the current
+          # commit does not loop.
           git commit -am "chore(release): bump version to $NEXT" || true
           git push origin main
 
-      - name: 安装依赖并跑单元测试门禁
+      - name: Install dependencies and run unit tests as a gate
         run: |
           npm ci --no-audit --no-fund
           npx vitest run
 
-      - name: 准备签名文件
+      - name: Prepare the signing keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
@@ -75,7 +76,7 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 --decode > "$HOME/douzai-keystore/douzai.keystore"
           ls -la "$HOME/douzai-keystore/douzai.keystore"
 
-      - name: 生成原生 Android 工程并注入正式签名
+      - name: Generate the native Android project and inject the release signing config
         env:
           KEYSTORE_PATH: /home/runner/douzai-keystore/douzai.keystore
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -89,7 +90,7 @@ jobs:
           python3 scripts/patch-android-manifest.py
           grep -A 8 "signingConfigs" apps/mobile/android/app/build.gradle | head -20
 
-      - name: 缓存 Gradle 与 Maven 加速后续打包
+      - name: Cache Gradle and Maven to speed up later builds
         uses: actions/cache@v4
         with:
           path: |
@@ -100,16 +101,16 @@ jobs:
           restore-keys: |
             douzai-gradle-v1-
 
-      - name: 编译正式签名 APK（全架构通用）
+      - name: Build the release-signed APK (universal, all ABIs)
         run: |
           cd apps/mobile/android
           ./gradlew :app:assembleRelease --no-daemon
           find . -name "*.apk"
 
-      - name: 整理全架构通用 APK
+      - name: Collect the universal APK
         run: |
           mkdir -p out
-          # 优先选 universal（未过滤 ABI 的 main 或 universal APK）
+          # Prefer the universal build (the main APK, or any ABI-unfiltered one).
           APK="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
             APK=$(find apps/mobile/android/app/build/outputs/apk/release -name "*.apk" | grep -i universal | head -n1 || true)
@@ -120,15 +121,15 @@ jobs:
           cp "$APK" "out/douzai-v${{ steps.ver.outputs.version }}.apk"
           ls -lh out/
 
-      - name: 发布到 GitHub Releases 供手机一键检测更新
+      - name: Publish to GitHub Releases for in-app update detection
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v${{ steps.ver.outputs.version }}"
-          # 如果 tag 不存在，新建指向 main 最新 commit 的 tag
+          # If the tag does not exist yet, create it on the latest commit of main.
           if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
             echo "tag $TAG exists on remote"
-            gh release create "$TAG" "out/douzai-${TAG}.apk" --repo "${{ github.repository }}" --title "豆仔 ${TAG}" --notes "${{ github.event.inputs.notes || '常规体验优化与问题修复' }}"
+            gh release create "$TAG" "out/douzai-${TAG}.apk" --repo "${{ github.repository }}" --title "豆仔 ${TAG}" --notes "${{ github.event.inputs.notes || 'Routine polish and bug fixes' }}"
           else
-            gh release create "$TAG" "out/douzai-${TAG}.apk" --target main --repo "${{ github.repository }}" --title "豆仔 ${TAG}" --notes "${{ github.event.inputs.notes || '常规体验优化与问题修复' }}"
+            gh release create "$TAG" "out/douzai-${TAG}.apk" --target main --repo "${{ github.repository }}" --title "豆仔 ${TAG}" --notes "${{ github.event.inputs.notes || 'Routine polish and bug fixes' }}"
           fi
