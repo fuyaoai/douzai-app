@@ -8,3 +8,7 @@ ios/
 .DS_Store
 *.keystore
 *.jks
+
+# Internal team docs — local only
+team-docs/
+packages/core/src/boundary-report.md
